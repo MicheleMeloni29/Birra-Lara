@@ -30,7 +30,10 @@ export default function ScrollHeroBackgrounds({
             preload={index === 0}
             sizes="100vw"
             className="object-cover"
-            style={{ objectPosition: slide.imagePosition ?? "center" }}
+            style={{
+              objectPosition: slide.imagePosition ?? "center",
+              transform: `scale(${slide.imageScale ?? 1})`,
+            }}
           />
         </div>
       ))}

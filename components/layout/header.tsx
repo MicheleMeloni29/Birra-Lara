@@ -24,9 +24,9 @@ type HeaderProps = {
 };
 
 const defaultNavigationItems = [
-  { href: "/", label: "Hero" },
-  { href: "/birre", label: "Il Birrificio" },
-  { href: "/birrificio", label: "I nostri prodottti" },
+  { href: "/", label: "Home" },
+  { href: "/birrificio", label: "Il Birrificio" },
+  { href: "/birre", label: "Le Birre" },
   { href: "/shop", label: "Shop" },
   { href: "/contatti", label: "Contatti" },
 ] satisfies HeaderNavItem[];
@@ -216,7 +216,7 @@ export default function Header({
           </div>
         ) : null}
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-neutral/12">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-neutral/12">
           <div
             className="h-full origin-left bg-secondary transition-transform duration-200 ease-out"
             style={{ transform: `scaleX(${scrollProgress})` }}

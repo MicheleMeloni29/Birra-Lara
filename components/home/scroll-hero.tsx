@@ -101,18 +101,27 @@ export default function ScrollHero({ slides, className }: ScrollHeroProps) {
 
         <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/20 to-transparent" />
 
-        <div className="relative z-10 flex h-full flex-col justify-between px-4 py-5 sm:px-6 md:px-8 md:py-9 lg:px-12">
-          <div>
-            <ScrollHeroMeta lines={activeSlide.topLines ?? [activeSlide.eyebrow]} />
-          </div>
-
+        <div className="relative z-10 flex h-full flex-col px-4 py-5 sm:px-6 md:px-8 md:py-9 lg:px-12">
           <div
             className={joinClasses(
-              "pb-3 sm:pb-4",
-              getContentPlacementClassName(activeSlide.contentPlacement)
+              "flex w-full flex-1",
+              getContentAreaClassName(activeSlide.contentPlacement)
             )}
           >
-            <ScrollHeroCopy key={activeSlide.id} slide={activeSlide} />
+            <div
+              className={joinClasses(
+                "w-full",
+                getContentPlacementClassName(activeSlide.contentPlacement)
+              )}
+            >
+              <div className="space-y-5 sm:space-y-6">
+                <ScrollHeroMeta
+                  alignment={getMetaAlignment(activeSlide.contentPlacement)}
+                  lines={activeSlide.topLines ?? [activeSlide.eyebrow]}
+                />
+                <ScrollHeroCopy key={activeSlide.id} slide={activeSlide} />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -134,12 +143,45 @@ function getContentPlacementClassName(
   placement: ScrollHeroSlide["contentPlacement"]
 ) {
   switch (placement) {
-    case "middle-left":
-      return "self-start md:pb-[20svh]";
+    case "top-left":
+      return "max-w-4xl pt-1 sm:pt-2";
+    case "center":
+      return "self-center mx-auto text-center";
     case "bottom-right":
-      return "self-start md:ml-auto md:max-w-3xl md:text-right";
+      return "ml-auto max-w-3xl pb-3 text-right sm:pb-4";
     case "bottom-left":
     default:
-      return "self-start max-w-4xl";
+      return "self-start max-w-4xl pb-3 sm:pb-4";
+  }
+}
+
+function getContentAreaClassName(
+  placement: ScrollHeroSlide["contentPlacement"]
+) {
+  switch (placement) {
+    case "top-left":
+      return "items-start";
+    case "center":
+      return "items-center justify-center";
+    case "bottom-right":
+      return "items-end";
+    case "bottom-left":
+    default:
+      return "items-end";
+  }
+}
+
+function getMetaAlignment(
+  placement: ScrollHeroSlide["contentPlacement"]
+) {
+  switch (placement) {
+    case "center":
+      return "center";
+    case "bottom-right":
+      return "end";
+    case "top-left":
+    case "bottom-left":
+    default:
+      return "start";
   }
 }
