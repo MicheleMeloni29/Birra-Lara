@@ -36,6 +36,15 @@ body {
   font-family: var(--font-body-family), sans-serif;
 }
 
+* {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 :where(h1, h2, h3, h4, h5, h6) {
   font-family: var(--font-headline-family), serif;
 }

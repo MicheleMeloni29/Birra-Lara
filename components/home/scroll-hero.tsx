@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import ScrollHeroBackgrounds from "./scroll-hero-backgrounds";
 import ScrollHeroCopy from "./scroll-hero-copy";
+import ScrollHeroMeta from "./scroll-hero-meta";
 import ScrollHeroTrack from "./scroll-hero-track";
 import type { ScrollHeroSlide } from "./scroll-hero.types";
 
@@ -100,8 +101,17 @@ export default function ScrollHero({ slides, className }: ScrollHeroProps) {
 
         <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-primary/20 to-transparent" />
 
-        <div className="relative z-10 flex h-full flex-col justify-end px-4 py-5 sm:px-6 md:px-8 md:py-9 lg:px-12">
-          <div className="max-w-4xl pb-3 sm:pb-4">
+        <div className="relative z-10 flex h-full flex-col justify-between px-4 py-5 sm:px-6 md:px-8 md:py-9 lg:px-12">
+          <div>
+            <ScrollHeroMeta lines={activeSlide.topLines ?? [activeSlide.eyebrow]} />
+          </div>
+
+          <div
+            className={joinClasses(
+              "pb-3 sm:pb-4",
+              getContentPlacementClassName(activeSlide.contentPlacement)
+            )}
+          >
             <ScrollHeroCopy key={activeSlide.id} slide={activeSlide} />
           </div>
         </div>
@@ -118,4 +128,18 @@ function clamp(value: number, min: number, max: number) {
 
 function joinClasses(...classes: Array<string | undefined>) {
   return classes.filter(Boolean).join(" ");
+}
+
+function getContentPlacementClassName(
+  placement: ScrollHeroSlide["contentPlacement"]
+) {
+  switch (placement) {
+    case "middle-left":
+      return "self-start md:pb-[20svh]";
+    case "bottom-right":
+      return "self-start md:ml-auto md:max-w-3xl md:text-right";
+    case "bottom-left":
+    default:
+      return "self-start max-w-4xl";
+  }
 }
