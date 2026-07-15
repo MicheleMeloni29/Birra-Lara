@@ -16,6 +16,8 @@ export type BreweryIntroSlide = {
 };
 
 type BreweryIntroProps = {
+  ariaLabel: string;
+  sectionLabel: string;
   slides: BreweryIntroSlide[];
   ctaHref: string;
   ctaLabel: string;
@@ -23,6 +25,8 @@ type BreweryIntroProps = {
 };
 
 export default function BreweryIntro({
+  ariaLabel,
+  sectionLabel,
   slides,
   ctaHref,
   ctaLabel,
@@ -102,7 +106,7 @@ export default function BreweryIntro({
   return (
     <section
       ref={sectionRef}
-      aria-label="Introduzione al birrificio"
+      aria-label={ariaLabel}
       className={joinClasses("relative bg-neutral text-primary", className)}
     >
       <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden border-y border-primary/8 bg-neutral md:top-[5.5rem] md:h-[calc(100svh-5.5rem)]">
@@ -116,7 +120,7 @@ export default function BreweryIntro({
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="h-px w-10 bg-secondary/70" />
               <span className="font-label text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-primary/68">
-                Il Birrificio
+                {sectionLabel}
               </span>
             </div>
 

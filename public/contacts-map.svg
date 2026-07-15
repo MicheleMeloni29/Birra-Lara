@@ -1,0 +1,47 @@
+<svg width="1400" height="1200" viewBox="0 0 1400 1200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1400" height="1200" fill="#ECE7DF"/>
+  <path d="M0 92H1400" stroke="#D6D0C7" stroke-width="6"/>
+  <rect x="0" y="92" width="1400" height="52" fill="#F4F0EA"/>
+  <path d="M102 206C-30 286 12 492 88 574C146 636 142 804 96 930C58 1034 26 1118 0 1200H310C282 1080 262 988 286 920C328 796 438 696 508 640C650 526 734 366 670 244C620 150 512 112 388 120C262 128 186 156 102 206Z" fill="#D2CDC4"/>
+  <path d="M784 126C650 170 574 276 562 390C548 522 620 626 730 690C872 774 1028 750 1174 662C1290 592 1368 486 1400 332V120H884C850 120 818 116 784 126Z" fill="#C8C2B8"/>
+  <path d="M572 496C460 564 384 674 374 804C362 940 466 1050 624 1106C764 1156 950 1134 1068 1046C1186 958 1242 810 1206 694C1164 560 1016 474 850 456C738 444 650 448 572 496Z" fill="#BFB8AE"/>
+  <path d="M786 256C710 292 678 384 710 454C754 546 912 592 1020 546C1090 516 1124 456 1112 390C1090 284 920 192 786 256Z" fill="#AFA89F"/>
+  <path d="M216 272C136 354 108 430 138 492C184 588 336 642 450 606C534 580 592 500 584 424C572 306 478 222 366 220C300 218 260 226 216 272Z" fill="#BBB4AA"/>
+  <path d="M1218 426C1148 454 1088 522 1080 592C1070 680 1160 758 1280 784C1322 792 1362 794 1400 790V458C1334 424 1278 402 1218 426Z" fill="#CFC9BF"/>
+  <path d="M0 288C46 298 88 326 114 380C150 452 154 520 126 598C92 694 24 760 0 786V288Z" fill="#C7C1B7"/>
+  <path d="M154 690C242 660 364 658 454 698C526 730 576 796 562 858C548 922 476 968 394 978C318 988 212 966 134 924C76 892 28 846 0 806V760C42 726 94 712 154 690Z" fill="#D9D4CC"/>
+  <path d="M820 824C932 792 1054 822 1116 896C1168 958 1168 1024 1114 1078C1050 1140 928 1162 798 1142C694 1126 608 1078 578 1012C532 910 654 870 820 824Z" fill="#A7A096"/>
+  <path d="M70 372L212 340" stroke="#FCFCFB" stroke-width="12" stroke-linecap="round"/>
+  <path d="M168 468L322 426L486 452L614 428L756 490L948 456L1114 498L1308 446" stroke="#FBFAF8" stroke-width="10" stroke-linecap="round"/>
+  <path d="M280 780L448 692L610 708L760 666L970 716L1176 680" stroke="#FBFAF8" stroke-width="12" stroke-linecap="round"/>
+  <path d="M724 142L688 254L716 400L814 504L886 680L872 860L934 1052" stroke="#FDFCFB" stroke-width="9" stroke-linecap="round"/>
+  <path d="M970 148L1036 250L1068 388L1044 562L1092 706L1064 882" stroke="#FDFCFB" stroke-width="8" stroke-linecap="round"/>
+  <path d="M486 208L462 296L502 388L478 510L522 644L496 798L542 940" stroke="#FCFBFA" stroke-width="8" stroke-linecap="round"/>
+  <path d="M344 560L418 616L534 620" stroke="#FCFBFA" stroke-width="7" stroke-linecap="round"/>
+  <path d="M894 570L1008 612L1138 608" stroke="#FCFBFA" stroke-width="7" stroke-linecap="round"/>
+  <text x="568" y="182" fill="#756C60" font-family="Georgia, serif" font-size="26" letter-spacing="0.14em">Our Story</text>
+  <text x="762" y="182" fill="#756C60" font-family="Georgia, serif" font-size="26" letter-spacing="0.14em">Beers</text>
+  <text x="930" y="182" fill="#756C60" font-family="Georgia, serif" font-size="26" letter-spacing="0.14em">Shop</text>
+  <text x="1058" y="182" fill="#756C60" font-family="Georgia, serif" font-size="26" letter-spacing="0.14em">Map</text>
+  <text x="1174" y="182" fill="#756C60" font-family="Georgia, serif" font-size="26" letter-spacing="0.14em">Contact</text>
+  <text x="828" y="314" text-anchor="middle" fill="#6B6155" font-family="Georgia, serif" font-size="84">Birra Lara</text>
+  <text x="828" y="364" text-anchor="middle" fill="#857C70" font-family="Arial, sans-serif" font-size="34" letter-spacing="0.08em">OGLIASTRA, SARDINIA</text>
+  <text x="322" y="438" fill="#7F776B" font-family="Arial, sans-serif" font-size="28">Barisardo</text>
+  <text x="206" y="562" fill="#7F776B" font-family="Arial, sans-serif" font-size="24">Gairo</text>
+  <text x="1044" y="522" fill="#7F776B" font-family="Arial, sans-serif" font-size="26">Lanusei</text>
+  <text x="1122" y="286" fill="#7F776B" font-family="Arial, sans-serif" font-size="24">Monti del</text>
+  <text x="1122" y="320" fill="#7F776B" font-family="Arial, sans-serif" font-size="24">Gennargentu</text>
+  <text x="1232" y="864" fill="#7F776B" font-family="Arial, sans-serif" font-size="24">Gairo</text>
+  <text x="214" y="884" fill="#7F776B" font-family="Arial, sans-serif" font-size="24">Jerzu</text>
+  <path d="M776 468C776 424 810 392 852 392C894 392 928 424 928 468C928 538 852 622 852 622C852 622 776 538 776 468Z" fill="url(#pinGradient)"/>
+  <circle cx="852" cy="468" r="42" fill="#D8D5D2"/>
+  <path d="M852 622V722" stroke="#655C50" stroke-width="8" stroke-linecap="round"/>
+  <text x="852" y="790" text-anchor="middle" fill="#6B6155" font-family="Georgia, serif" font-size="62" letter-spacing="0.04em">TERTENIA</text>
+  <defs>
+    <radialGradient id="pinGradient" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(830 422) rotate(54.13) scale(224.499 226.31)">
+      <stop stop-color="#F7F4EF"/>
+      <stop offset="0.48" stop-color="#9E978E"/>
+      <stop offset="1" stop-color="#70685E"/>
+    </radialGradient>
+  </defs>
+</svg>

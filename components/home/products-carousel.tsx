@@ -1,7 +1,7 @@
 "use client";
 
 import Image, { type StaticImageData } from "next/image";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Button from "@/components/ui/button";
 
@@ -19,100 +19,79 @@ export type ProductCarouselItem = {
 };
 
 type ProductsCarouselProps = {
+  sectionAriaLabel: string;
+  carouselAriaLabel: string;
   eyebrow?: string;
   title: string;
   items: ProductCarouselItem[];
+  previousLabel: string;
+  nextLabel: string;
+  expandLabel: string;
+  collapseLabel: string;
   ctaHref: string;
   ctaLabel: string;
   className?: string;
 };
 
 export default function ProductsCarousel({
+  sectionAriaLabel,
+  carouselAriaLabel,
   eyebrow = "Collezione Artigianale",
   title,
   items,
+  previousLabel,
+  nextLabel,
+  expandLabel,
+  collapseLabel,
   ctaHref,
   ctaLabel,
   className,
 }: ProductsCarouselProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(items.length > 1);
-
-  const syncViewportState = useEffectEvent(() => {
-    const viewport = viewportRef.current;
-
-    if (!viewport || items.length === 0) {
-      setCanScrollPrev(false);
-      setCanScrollNext(false);
-      return;
-    }
-
-    const maxScrollLeft = Math.max(
-      0,
-      viewport.scrollWidth - viewport.clientWidth
-    );
-
-    setCanScrollPrev((currentValue) =>
-      currentValue === (viewport.scrollLeft > 8)
-        ? currentValue
-        : viewport.scrollLeft > 8
-    );
-    setCanScrollNext((currentValue) =>
-      currentValue === (viewport.scrollLeft < maxScrollLeft - 8)
-        ? currentValue
-        : viewport.scrollLeft < maxScrollLeft - 8
-    );
-  });
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
+  const repeatCount = 15;
+  const startCopyIndex = Math.floor(repeatCount / 2);
+  const loopedItems = Array.from({ length: repeatCount }, (_, copyIndex) =>
+    items.map((item) => ({
+      ...item,
+      loopKey: `${item.id}-${copyIndex}`,
+    }))
+  ).flat();
 
   useEffect(() => {
     const viewport = viewportRef.current;
 
-    if (!viewport) {
+    if (!viewport || items.length === 0) {
       return;
     }
 
-    let frame = 0;
-
-    const requestSync = () => {
-      if (frame) {
-        return;
-      }
-
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        syncViewportState();
-      });
+    const setInitialPosition = () => {
+      viewport.scrollLeft = getCardStep(viewport) * items.length * startCopyIndex;
     };
 
-    requestSync();
-
-    viewport.addEventListener("scroll", requestSync, { passive: true });
-    window.addEventListener("resize", requestSync);
+    setInitialPosition();
+    window.addEventListener("resize", setInitialPosition);
 
     return () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame);
-      }
-
-      viewport.removeEventListener("scroll", requestSync);
-      window.removeEventListener("resize", requestSync);
+      window.removeEventListener("resize", setInitialPosition);
     };
-  }, [items.length]);
+  }, [items.length, startCopyIndex]);
 
   if (items.length === 0) {
     return null;
   }
 
+  const hasMultipleItems = items.length > 1;
+
   return (
     <section
-      aria-label="I nostri prodotti"
+      aria-label={sectionAriaLabel}
       className={joinClasses(
         "relative overflow-hidden bg-secondary/20",
         className
       )}
     >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(253,251,247,0.52),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(45,27,13,0.08),_transparent_36%)]" />
+      <div className="absolute inset-0" />
 
       <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 md:px-8 lg:px-12 lg:py-24">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -131,16 +110,16 @@ export default function ProductsCarousel({
 
           <div className="flex items-center gap-2 self-start md:self-auto">
             <CarouselButton
-              label="Prodotto precedente"
+              label={previousLabel}
               direction="previous"
-              disabled={!canScrollPrev}
-              onClick={() => scrollCarousel(viewportRef.current, -1)}
+              disabled={!hasMultipleItems}
+              onClick={() => scrollCarouselByStep(viewportRef.current, -1)}
             />
             <CarouselButton
-              label="Prodotto successivo"
+              label={nextLabel}
               direction="next"
-              disabled={!canScrollNext}
-              onClick={() => scrollCarousel(viewportRef.current, 1)}
+              disabled={!hasMultipleItems}
+              onClick={() => scrollCarouselByStep(viewportRef.current, 1)}
             />
           </div>
         </div>
@@ -148,24 +127,24 @@ export default function ProductsCarousel({
         <div
           ref={viewportRef}
           role="list"
-          aria-label="Carosello dei prodotti"
+          aria-label={carouselAriaLabel}
           className="mt-10 flex gap-5 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory md:gap-6"
           style={{
             scrollPaddingInline: "1rem",
             touchAction: "pan-x",
           }}
         >
-          {items.map((item) => (
+          {loopedItems.map((item) => (
             <article
-              key={item.id}
+              key={item.loopKey}
               role="listitem"
               data-product-card
               className="flex w-[86%] min-h-[34rem] flex-none snap-start flex-col bg-transparent sm:w-[68%] md:w-[47%] lg:w-[31.6%]"
             >
-              <div className="relative overflow-hidden border border-primary/8 bg-neutral/88 p-5 shadow-[0_24px_60px_rgba(45,27,13,0.08)] sm:p-6">
-                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-secondary/55 to-transparent" />
-                <div className="relative aspect-[5/4] overflow-hidden bg-[linear-gradient(180deg,rgba(253,251,247,0.98),rgba(245,238,223,0.76))]">
-                  <div className="absolute inset-0 border border-primary/5" />
+              <div className="relative overflow-hidden  bg-neutral/88 p-5 shadow-[0_24px_60px_rgba(45,27,13,0.08)] sm:p-6">
+                <div className="absolute inset-x-0 top-0 h-px " />
+                <div className="relative aspect-[5/4] overflow-hidden">
+                  <div className="absolute inset-0" />
                   <div
                     className="relative h-full w-full"
                     style={{
@@ -199,9 +178,36 @@ export default function ProductsCarousel({
                   {item.format} / {item.abv}
                 </p>
 
-                <p className="max-w-[32ch] text-sm leading-7 text-primary/76 sm:text-[0.96rem]">
-                  {item.description}
-                </p>
+                <div className="flex min-h-[6.75rem] flex-1 flex-col">
+                  <p
+                    className={joinClasses(
+                      "max-w-[32ch] text-sm leading-7 text-primary/76 sm:text-[0.96rem]",
+                      expandedItems[item.id]
+                        ? "block"
+                        : "overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]"
+                    )}
+                  >
+                    {item.description}
+                  </p>
+
+                  {shouldShowDescriptionToggle(item.description) ? (
+                    <button
+                      type="button"
+                      aria-expanded={expandedItems[item.id] === true}
+                      onClick={() =>
+                        setExpandedItems((currentState) => ({
+                          ...currentState,
+                          [item.id]: !currentState[item.id],
+                        }))
+                      }
+                      className="mt-3 inline-flex w-fit items-center text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-primary/68 transition-colors duration-200 hover:text-primary"
+                    >
+                      {expandedItems[item.id] ? collapseLabel : expandLabel}
+                    </button>
+                  ) : (
+                    <div aria-hidden="true" className="mt-3 h-[1.05rem]" />
+                  )}
+                </div>
               </div>
             </article>
           ))}
@@ -210,6 +216,7 @@ export default function ProductsCarousel({
         <div className="mt-8 flex justify-start md:mt-10">
           <Button
             href={ctaHref}
+            className="border-primary bg-primary text-[rgba(197,160,89,0.2)] hover:border-primary hover:bg-transparent hover:text-primary"
             trailingIcon={<CtaArrowRightIcon />}
           >
             {ctaLabel}
@@ -305,13 +312,16 @@ function CtaArrowRightIcon() {
   );
 }
 
-function scrollCarousel(viewport: HTMLDivElement | null, direction: -1 | 1) {
+function scrollCarouselByStep(
+  viewport: HTMLDivElement | null,
+  direction: -1 | 1
+) {
   if (!viewport) {
     return;
   }
 
   viewport.scrollBy({
-    left: direction * getCardStep(viewport),
+    left: getCardStep(viewport) * direction,
     behavior: "smooth",
   });
 }
@@ -334,6 +344,10 @@ function getGap(element: HTMLElement) {
   const gap = Number.parseFloat(gapValue);
 
   return Number.isFinite(gap) ? gap : 0;
+}
+
+function shouldShowDescriptionToggle(description: string) {
+  return description.length > 155;
 }
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {

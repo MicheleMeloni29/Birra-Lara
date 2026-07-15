@@ -9,13 +9,18 @@ import ScrollHeroTrack from "./scroll-hero-track";
 import type { ScrollHeroSlide } from "./scroll-hero.types";
 
 type ScrollHeroProps = {
+  ariaLabel: string;
   slides: ScrollHeroSlide[];
   className?: string;
 };
 
 export type { ScrollHeroSlide } from "./scroll-hero.types";
 
-export default function ScrollHero({ slides, className }: ScrollHeroProps) {
+export default function ScrollHero({
+  ariaLabel,
+  slides,
+  className,
+}: ScrollHeroProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -92,7 +97,7 @@ export default function ScrollHero({ slides, className }: ScrollHeroProps) {
     <section
       ref={sectionRef}
       className={joinClasses("relative", className)}
-      aria-label="Hero introduttiva"
+      aria-label={ariaLabel}
     >
       <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden md:top-[5.5rem] md:h-[calc(100svh-5.5rem)]">
         <ScrollHeroBackgrounds slides={slides} activeIndex={activeIndex} />

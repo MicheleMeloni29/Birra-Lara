@@ -1,0 +1,243 @@
+{
+  "header": {
+    "navigation": {
+      "home": "Home",
+      "brewery": "The Brewery",
+      "beers": "Beers",
+      "shop": "Shop",
+      "contacts": "Contacts"
+    },
+    "actions": {
+      "account": "Account",
+      "cart": "Cart"
+    },
+    "aria": {
+      "primaryNav": "Primary navigation",
+      "mobileNav": "Mobile navigation",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "languageToggle": "Switch to Italian"
+    },
+    "language": {
+      "it": "IT",
+      "en": "EN"
+    }
+  },
+  "footer": {
+    "brand": "Birra Lara",
+    "links": {
+      "privacyPolicy": "Privacy Policy",
+      "termsOfService": "Terms of Service",
+      "cookiePolicy": "Cookie Policy"
+    },
+    "legalNotice": "\u00A9 2024 Birra Lara. Authentic Sardinian craft beer. VAT 0123456789.",
+    "responsibility": "Please drink responsibly.",
+    "aria": {
+      "legalNavigation": "Footer navigation"
+    }
+  },
+  "home": {
+    "hero": {
+      "ariaLabel": "Intro hero",
+      "slides": [
+        {
+          "id": "birrificio",
+          "eyebrow": "Since 1999",
+          "title": "Birra Lara, true farm-brewed beer since 1999.",
+          "topLines": ["Birra Lara Brewery"]
+        },
+        {
+          "id": "produzione",
+          "eyebrow": "Sardinian Ingredients",
+          "title": "Craft beer made with ingredients sourced almost entirely from Sardinia.",
+          "topLines": ["Production"]
+        },
+        {
+          "id": "prodotto-finale",
+          "eyebrow": "True Passion",
+          "title": "Professionalism and passion for a truly unforgettable beer.",
+          "topLines": ["Finished Product"]
+        }
+      ]
+    },
+    "breweryIntro": {
+      "ariaLabel": "Brewery introduction",
+      "sectionLabel": "The Brewery",
+      "ctaLabel": "Discover the brewery",
+      "slides": [
+        {
+          "id": "qualita",
+          "eyebrow": "Flemish Tradition",
+          "description": "Choosing Birra Lara means choosing a high-quality beer: raw, whole, unfiltered, and unpasteurized. Birra Lara is brewed according to Flemish tradition, reinterpreted by the brewer with a personal touch and enriched by ingredients deeply tied to the local land.",
+          "imageAlt": "View of the Birra Lara brewery"
+        },
+        {
+          "id": "persone",
+          "eyebrow": "The People",
+          "description": "The personality and creativity of brewer Gianni Piroddi emerge in the classic range, while Francesca Lara's contribution shines through in four wheat beers, each with its own character, personality, and flavor.",
+          "imageAlt": "Birra Lara brewery equipment"
+        },
+        {
+          "id": "essenza",
+          "eyebrow": "The Essence",
+          "description": "In every satisfying sip, you taste both the complexity and the simplicity of a few ingredients skillfully combined into a unique drink: the oldest and most beloved of all.",
+          "imageAlt": "Final Birra Lara product"
+        }
+      ]
+    },
+    "products": {
+      "ariaLabel": "Our products",
+      "carouselAriaLabel": "Products carousel",
+      "eyebrow": "Craft Collection",
+      "title": "Our Products",
+      "previousLabel": "Previous product",
+      "nextLabel": "Next product",
+      "expandLabel": "Read full description",
+      "collapseLabel": "Show less",
+      "ctaLabel": "Enter the shop",
+      "items": [
+        {
+          "id": "don-bat",
+          "name": "Don Bat",
+          "style": "Gluten Free",
+          "format": "500 ml",
+          "abv": "4.7% vol.",
+          "description": "A blonde low-fermentation craft beer, raw, unfiltered, and unpasteurized, brewed with selected ingredients and bottle-conditioned. It forms a natural sediment and is gluten free. Birrificio Lara created Don Bat Gluten Free to meet the needs of people with gluten intolerances or allergies.",
+          "imageAlt": "Birra Lara craft beer bottle",
+          "imageSrc": "/Birre/don_bat.png",
+          "imagePosition": "center 54%",
+          "imageScale": 0.92
+        },
+        {
+          "id": "sennora",
+          "name": "Sennora",
+          "style": "Red",
+          "format": "500 cl",
+          "abv": "8% vol.",
+          "description": "A dark top-fermentation beer in the weizen rauch style.",
+          "imageAlt": "Birra Lara product selection",
+          "imageSrc": "/Birre/sennora.png",
+          "imagePosition": "center 48%",
+          "imageScale": 0.98
+        },
+        {
+          "id": "affumiada",
+          "name": "Affumiada",
+          "style": "Dark",
+          "format": "500 ml",
+          "abv": "6% vol.",
+          "description": "A dark top-fermentation beer in the weizen rauch style.",
+          "imageAlt": "Birra Lara artisan beer lineup",
+          "imageSrc": "/Birre/affumiada.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "moretta",
+          "name": "Moretta",
+          "style": "Dark",
+          "format": "500 ml",
+          "abv": "6.1% vol.",
+          "description": "A dark top-fermentation beer in the weizen dunkle style.",
+          "imageAlt": "Birra Lara artisan beer lineup",
+          "imageSrc": "/Birre/moretta.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "piculina",
+          "name": "Piculina",
+          "style": "Amber",
+          "format": "500 ml",
+          "abv": "5.2% vol.",
+          "description": "An amber top-fermentation beer in the Belgian saison style.",
+          "imageAlt": "Birra Lara artisan beer lineup",
+          "imageSrc": "/Birre/piculina.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "del_senatore",
+          "name": "\"Del Senatore\"",
+          "style": "Blanche",
+          "format": "500 ml",
+          "abv": "4.9% vol.",
+          "description": "A white top-fermentation beer in the blanche style.",
+          "imageAlt": "Birra Lara artisan beer lineup",
+          "imageSrc": "/Birre/del_senatore.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "w16",
+          "name": "W16",
+          "style": "Blonde",
+          "format": "500 ml",
+          "abv": "5% vol.",
+          "description": "A hazy blonde wheat beer in the weizen style, very delicate and easy to drink.",
+          "imageAlt": "Birra Lara artisan beer lineup",
+          "imageSrc": "/Birre/w16.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "tzar",
+          "name": "Tzar",
+          "style": "Blonde",
+          "format": "500 ml",
+          "abv": "6.1% vol.",
+          "description": "A blonde top-fermentation beer in the blonde ale style.",
+          "imageAlt": "Birra Lara artisan beer lineup",
+          "imageSrc": "/Birre/tzar.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "rubya",
+          "name": "Rubya",
+          "style": "Red",
+          "format": "500 ml",
+          "abv": "6.8% vol.",
+          "description": "A red top-fermentation IPA with good body. Rubya stands out for fruity aromas of red berries and fresh hop notes, while the palate reveals toasted hints and orange, with a clean finish that refreshes the mouth.",
+          "imageAlt": "Birra Lara artisan beer lineup",
+          "imageSrc": "/Birre/rubya.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        }
+      ]
+    },
+    "contacts": {
+      "ariaLabel": "Contacts section",
+      "sectionLabel": "Contacts",
+      "title": "Where We Are",
+      "locationLabel": "LARA Microbrewery",
+      "addressLines": [
+        "Via Gennargentu, 14",
+        "08047 Tertenia (OG), Sardinia"
+      ],
+      "emailLabel": "Email",
+      "emailValue": "info@birralara.it",
+      "phoneLabel": "Phone",
+      "phoneValue": "+39 0782 93547",
+      "instagramLabel": "Instagram",
+      "facebookLabel": "Facebook",
+      "mapAlt": "Illustrated map showing Birra Lara's location in Sardinia",
+      "mapCardTitle": "Come visit us",
+      "mapCardDescription": "Tastings and brewery tours are available by reservation.",
+      "mapCtaLabel": "Open in Google Maps"
+    }
+  },
+  "breweryPage": {
+    "eyebrow": "The Brewery",
+    "title": "The full story is coming soon.",
+    "description": "The Home page is already connected to the dedicated brewery page. At this stage the route is ready and can be expanded with history, production philosophy, equipment, and deeper content.",
+    "backHome": "Back to Home",
+    "status": "Page ready",
+    "suggestedTitle": "Suggested next content",
+    "suggestedItems": [
+      "The story of the brewery and the people behind it.",
+      "Production method, raw materials, and territorial identity.",
+      "Equipment, craft philosophy, and the beer range."
+    ]
+  }
+}

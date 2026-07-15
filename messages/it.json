@@ -1,0 +1,243 @@
+{
+  "header": {
+    "navigation": {
+      "home": "Home",
+      "brewery": "Il Birrificio",
+      "beers": "Le Birre",
+      "shop": "Shop",
+      "contacts": "Contatti"
+    },
+    "actions": {
+      "account": "Account",
+      "cart": "Carrello"
+    },
+    "aria": {
+      "primaryNav": "Navigazione principale",
+      "mobileNav": "Navigazione mobile",
+      "openMenu": "Apri menu",
+      "closeMenu": "Chiudi menu",
+      "languageToggle": "Passa all'inglese"
+    },
+    "language": {
+      "it": "IT",
+      "en": "EN"
+    }
+  },
+  "footer": {
+    "brand": "Birra Lara",
+    "links": {
+      "privacyPolicy": "Privacy Policy",
+      "termsOfService": "Terms of Service",
+      "cookiePolicy": "Cookie Policy"
+    },
+    "legalNotice": "\u00A9 2024 Birra Lara. L'autentica birra artigianale sarda. P.IVA 0123456789.",
+    "responsibility": "Bevi responsabilmente.",
+    "aria": {
+      "legalNavigation": "Navigazione footer"
+    }
+  },
+  "home": {
+    "hero": {
+      "ariaLabel": "Hero introduttiva",
+      "slides": [
+        {
+          "id": "birrificio",
+          "eyebrow": "Dal 1999",
+          "title": "Birra Lara, birra agricola vera dal 1999.",
+          "topLines": ["Birrificio Lara"]
+        },
+        {
+          "id": "produzione",
+          "eyebrow": "Ingredienti Sardi",
+          "title": "La birra artigianale da ingredienti quasi esclusivamente sardi.",
+          "topLines": ["Produzione"]
+        },
+        {
+          "id": "prodotto-finale",
+          "eyebrow": "Passione Vera",
+          "title": "Professionalita' e passione per una birra indimenticabile.",
+          "topLines": ["Prodotto finito"]
+        }
+      ]
+    },
+    "breweryIntro": {
+      "ariaLabel": "Introduzione al birrificio",
+      "sectionLabel": "Il Birrificio",
+      "ctaLabel": "Scopri il birrificio",
+      "slides": [
+        {
+          "id": "qualita",
+          "eyebrow": "Tradizione Fiamminga",
+          "description": "Bere una Birra Lara significa scegliere una birra di alta qualita, cruda, integra, non filtrata e non pastorizzata. Birra Lara viene prodotta secondo la tradizione fiamminga, rivisitata dal mastro birraio secondo gusti personali, con un tocco di \"terroir\" dato dall'utilizzo di prodotti legati al territorio.",
+          "imageAlt": "Veduta del birrificio Birra Lara"
+        },
+        {
+          "id": "persone",
+          "eyebrow": "Le Persone",
+          "description": "La personalita e la creativita del birraio Gianni Piroddi emergono nei prodotti di linea classica, mentre l'apporto di Francesca Lara si riflette nella produzione di quattro birre di frumento, ognuna con caratteristiche, personalita e gusti unici.",
+          "imageAlt": "Impianti del birrificio Birra Lara"
+        },
+        {
+          "id": "essenza",
+          "eyebrow": "L'Essenza",
+          "description": "In ogni appagante bevuta, si assapora la complessita e la semplicita di pochi ingredienti che, uniti sapientemente, danno vita ad una bevanda unica, la piu' antica, la piu' amata.",
+          "imageAlt": "Prodotto finale del birrificio Birra Lara"
+        }
+      ]
+    },
+    "products": {
+      "ariaLabel": "I nostri prodotti",
+      "carouselAriaLabel": "Carosello dei prodotti",
+      "eyebrow": "Collezione Artigianale",
+      "title": "I Nostri Prodotti",
+      "previousLabel": "Prodotto precedente",
+      "nextLabel": "Prodotto successivo",
+      "expandLabel": "Leggi tutta la descrizione",
+      "collapseLabel": "Mostra meno",
+      "ctaLabel": "Entra nello shop",
+      "items": [
+        {
+          "id": "don-bat",
+          "name": "Don Bat",
+          "style": "Gluten Free",
+          "format": "500 ml",
+          "abv": "4,7% vol.",
+          "description": "Birra artigianale bionda di bassa fermentazione, cruda, non filtrata e non pastorizzata prodotta con materie prime selezionate, affinata in bottiglia, forma sedimento naturale e senza glutine. Il Birrificio Lara ha creato la Don Bat Gluten Free per soddisfare la richiesta di coloro che hanno intolleranze o allergie al glutine.",
+          "imageAlt": "Birra artigianale Birra Lara in bottiglia",
+          "imageSrc": "/Birre/don_bat.png",
+          "imagePosition": "center 54%",
+          "imageScale": 0.92
+        },
+        {
+          "id": "sennora",
+          "name": "Sennora",
+          "style": "Rossa",
+          "format": "500 cl",
+          "abv": "8% vol.",
+          "description": "Birra scura di alta fermentazione stile weizen rauch.",
+          "imageAlt": "Selezione di prodotti Birra Lara",
+          "imageSrc": "/Birre/sennora.png",
+          "imagePosition": "center 48%",
+          "imageScale": 0.98
+        },
+        {
+          "id": "affumiada",
+          "name": "Affumiada",
+          "style": "Scura",
+          "format": "500 ml",
+          "abv": "6% vol.",
+          "description": "Birra scura di alta fermentazione stile weizen rauch.",
+          "imageAlt": "Linea di birre artigianali Birra Lara",
+          "imageSrc": "/Birre/affumiada.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "moretta",
+          "name": "Moretta",
+          "style": "Scura",
+          "format": "500 ml",
+          "abv": "6,1% vol.",
+          "description": "Birra scura di alta fermentazione stile weizen dunkle.",
+          "imageAlt": "Linea di birre artigianali Birra Lara",
+          "imageSrc": "/Birre/moretta.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "piculina",
+          "name": "Piculina",
+          "style": "Ambrata",
+          "format": "500 ml",
+          "abv": "5,2% vol.",
+          "description": "Birra ambrata di alta fermentazione stile saison belga.",
+          "imageAlt": "Linea di birre artigianali Birra Lara",
+          "imageSrc": "/Birre/piculina.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "del_senatore",
+          "name": "\"Del Senatore\"",
+          "style": "Blanche",
+          "format": "500 ml",
+          "abv": "4,9% vol.",
+          "description": "Birra bianca ad alta fermentazione stile blanche.",
+          "imageAlt": "Linea di birre artigianali Birra Lara",
+          "imageSrc": "/Birre/del_senatore.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "w16",
+          "name": "W16",
+          "style": "Bionda",
+          "format": "500 ml",
+          "abv": "5% vol.",
+          "description": "Birra di frumento bionda opalescente stile weizen, molto delicata e beverina.",
+          "imageAlt": "Linea di birre artigianali Birra Lara",
+          "imageSrc": "/Birre/w16.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "tzar",
+          "name": "Tzar",
+          "style": "Bionda",
+          "format": "500 ml",
+          "abv": "6,1% vol.",
+          "description": "Birra bionda di alta fermentazione stile blonde ale.",
+          "imageAlt": "Linea di birre artigianali Birra Lara",
+          "imageSrc": "/Birre/tzar.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        },
+        {
+          "id": "rubya",
+          "name": "Rubya",
+          "style": "Rossa",
+          "format": "500 ml",
+          "abv": "6,8% vol.",
+          "description": "Birra rossa di alta fermentazione, stile IPA, con una buona corposita. Rubya si distingue per i suoi profumi fruttati di bacche rosse e note di luppolo fresco; al gusto emergono sentori di tostato e arancia con un finale che pulisce il palato.",
+          "imageAlt": "Linea di birre artigianali Birra Lara",
+          "imageSrc": "/Birre/rubya.png",
+          "imagePosition": "center 44%",
+          "imageScale": 0.9
+        }
+      ]
+    },
+    "contacts": {
+      "ariaLabel": "Sezione contatti",
+      "sectionLabel": "Contatti",
+      "title": "Dove Siamo",
+      "locationLabel": "Microbirrificio LARA",
+      "addressLines": [
+        "Via Gennargentu, 14",
+        "08047 Tertenia (OG), Sardegna"
+      ],
+      "emailLabel": "Email",
+      "emailValue": "info@birralara.it",
+      "phoneLabel": "Telefono",
+      "phoneValue": "+39 0782 93547",
+      "instagramLabel": "Instagram",
+      "facebookLabel": "Facebook",
+      "mapAlt": "Mappa illustrata della posizione di Birra Lara in Sardegna",
+      "mapCardTitle": "Vieni a trovarci",
+      "mapCardDescription": "Degustazioni e tour del birrificio disponibili su prenotazione.",
+      "mapCtaLabel": "Apri in Google Maps"
+    }
+  },
+  "breweryPage": {
+    "eyebrow": "Il Birrificio",
+    "title": "Il racconto completo sta arrivando.",
+    "description": "Abbiamo gia collegato la Home alla pagina dedicata del birrificio. In questa fase la route e pronta e potra essere arricchita con storia, filosofia produttiva, impianti e approfondimenti completi.",
+    "backHome": "Torna alla Home",
+    "status": "Pagina predisposta",
+    "suggestedTitle": "Prossimi contenuti suggeriti",
+    "suggestedItems": [
+      "Storia del birrificio e delle persone che lo guidano.",
+      "Metodo produttivo, materie prime e identita territoriale.",
+      "Impianti, filosofia artigianale e gamma delle birre."
+    ]
+  }
+}

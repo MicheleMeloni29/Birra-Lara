@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useEffectEvent, useState } from "react";
 
+import { useI18n } from "@/lib/i18n";
+
 type HeaderNavItem = {
   href: string;
   label: string;
@@ -23,14 +25,6 @@ type HeaderProps = {
   cartCount?: string;
 };
 
-const defaultNavigationItems = [
-  { href: "/", label: "Home" },
-  { href: "/birrificio", label: "Il Birrificio" },
-  { href: "/birre", label: "Le Birre" },
-  { href: "/shop", label: "Shop" },
-  { href: "/contatti", label: "Contatti" },
-] satisfies HeaderNavItem[];
-
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
@@ -39,12 +33,24 @@ export default function Header({
   activePath = "/",
   className,
   sticky = false,
-  navigationItems = defaultNavigationItems,
+  navigationItems,
   cartCount = "1",
 }: HeaderProps) {
+  const { locale, messages, toggleLocale } = useI18n();
+  const headerMessages = messages.header;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
-  const actions = buildActions(cartCount);
+  const defaultNavigationItems = [
+    { href: "/", label: headerMessages.navigation.home },
+    { href: "/birrificio", label: headerMessages.navigation.brewery },
+    { href: "/shop", label: headerMessages.navigation.shop },
+  ] satisfies HeaderNavItem[];
+  const resolvedNavigationItems = navigationItems ?? defaultNavigationItems;
+  const menuActions = buildMenuActions(cartCount, headerMessages);
+  const handleLocaleToggle = () => {
+    setIsMobileMenuOpen(false);
+    toggleLocale();
+  };
 
   const updateScrollProgress = useEffectEvent(() => {
     const scrollableHeight =
@@ -114,10 +120,10 @@ export default function Header({
           </div>
 
           <nav
-            aria-label="Primary"
+            aria-label={headerMessages.aria.primaryNav}
             className="hidden items-center justify-center gap-7 md:flex lg:gap-10"
           >
-            {navigationItems.map((item) => (
+            {resolvedNavigationItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -135,17 +141,20 @@ export default function Header({
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5 md:hidden">
-            <Link
-              href="/carrello"
-              aria-label="Carrello"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-neutral transition-colors duration-200 hover:text-secondary"
-            >
-              <BagIcon />
-            </Link>
+            <LanguageToggleButton
+              ariaLabel={headerMessages.aria.languageToggle}
+              labels={headerMessages.language}
+              locale={locale}
+              onClick={handleLocaleToggle}
+            />
 
             <button
               type="button"
-              aria-label={isMobileMenuOpen ? "Chiudi menu" : "Apri menu"}
+              aria-label={
+                isMobileMenuOpen
+                  ? headerMessages.aria.closeMenu
+                  : headerMessages.aria.openMenu
+              }
               aria-expanded={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen((open) => !open)}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full text-neutral transition-colors duration-200 hover:text-secondary"
@@ -155,20 +164,22 @@ export default function Header({
           </div>
 
           <div className="hidden items-center justify-end gap-2 md:flex">
-            {actions.map((action) => (
-              <Link
+            <LanguageToggleButton
+              ariaLabel={headerMessages.aria.languageToggle}
+              labels={headerMessages.language}
+              locale={locale}
+              onClick={handleLocaleToggle}
+            />
+            {menuActions.map((action) => (
+              <HeaderActionLink
                 key={action.href}
                 href={action.href}
-                aria-label={action.label}
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-neutral transition-colors duration-200 hover:text-secondary"
+                label={action.label}
+                badge={action.badge}
+                className="h-10 w-10 rounded-full text-neutral hover:text-secondary"
               >
                 {action.icon}
-                {action.badge ? (
-                  <span className="absolute right-1.5 top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-secondary px-1 text-[0.625rem] font-semibold leading-none text-primary">
-                    {action.badge}
-                  </span>
-                ) : null}
-              </Link>
+              </HeaderActionLink>
             ))}
           </div>
         </div>
@@ -176,8 +187,11 @@ export default function Header({
         {isMobileMenuOpen ? (
           <div className="border-t border-neutral/12 px-4 py-4 md:hidden">
             <div className="flex flex-col gap-6">
-              <nav aria-label="Mobile" className="flex flex-col gap-1">
-                {navigationItems.map((item) => (
+              <nav
+                aria-label={headerMessages.aria.mobileNav}
+                className="flex flex-col gap-1"
+              >
+                {resolvedNavigationItems.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
@@ -195,21 +209,17 @@ export default function Header({
               </nav>
 
               <div className="flex items-center gap-2 border-t border-neutral/12 pt-4">
-                {actions.map((action) => (
-                  <Link
+                {menuActions.map((action) => (
+                  <HeaderActionLink
                     key={action.href}
                     href={action.href}
-                    className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-neutral/12 text-neutral transition-colors duration-200 hover:text-secondary"
-                    aria-label={action.label}
+                    label={action.label}
+                    badge={action.badge}
+                    className="h-11 w-11 rounded-full border border-neutral/12 text-neutral hover:text-secondary"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     {action.icon}
-                    {action.badge ? (
-                      <span className="absolute right-1.5 top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-secondary px-1 text-[0.625rem] font-semibold leading-none text-primary">
-                        {action.badge}
-                      </span>
-                    ) : null}
-                  </Link>
+                  </HeaderActionLink>
                 ))}
               </div>
             </div>
@@ -227,20 +237,108 @@ export default function Header({
   );
 }
 
-function buildActions(cartCount: string): HeaderActionItem[] {
+type HeaderMessages = ReturnType<typeof useI18n>["messages"]["header"];
+
+function buildMenuActions(
+  cartCount: string,
+  messages: HeaderMessages
+): HeaderActionItem[] {
   return [
     {
       href: "/account",
-      label: "Account",
+      label: messages.actions.account,
       icon: <AccountIcon />,
     },
     {
       href: "/carrello",
-      label: "Carrello",
+      label: messages.actions.cart,
       icon: <BagIcon />,
       badge: cartCount,
     },
   ];
+}
+
+function HeaderActionLink({
+  href,
+  label,
+  badge,
+  className,
+  onClick,
+  children,
+}: {
+  href: string;
+  label: string;
+  badge?: string;
+  className?: string;
+  onClick?: () => void;
+  children: React.JSX.Element;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={joinClasses(
+        "group relative inline-flex items-center justify-center transition-colors duration-200",
+        className
+      )}
+    >
+      {children}
+      {badge ? (
+        <span className="absolute right-1.5 top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-secondary px-1 text-[0.625rem] font-semibold leading-none text-primary">
+          {badge}
+        </span>
+      ) : null}
+      <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-0.5 -translate-x-1/2 translate-y-0.5 whitespace-nowrap rounded-full bg-primary/82 px-2.5 py-1 font-label text-[0.65rem] font-semibold tracking-[0.08em] text-secondary opacity-0 shadow-[0_10px_24px_rgba(0,0,0,0.18)] transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+        {label}
+      </span>
+    </Link>
+  );
+}
+
+function LanguageToggleButton({
+  ariaLabel,
+  labels,
+  locale,
+  onClick,
+}: {
+  ariaLabel: string;
+  labels: {
+    it: string;
+    en: string;
+  };
+  locale: "it" | "en";
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      onClick={onClick}
+      className="inline-flex h-10 items-center justify-center gap-1 px-3 font-label text-[0.72rem] font-semibold tracking-[0.14em] transition-colors duration-200"
+    >
+      <span
+        className={joinClasses(
+          "transition-colors duration-200",
+          locale === "it" ? "text-secondary" : "text-neutral"
+        )}
+      >
+        {labels.it}
+      </span>
+      <span aria-hidden="true" className="opacity-45">
+        /
+      </span>
+      <span
+        className={joinClasses(
+          "transition-colors duration-200",
+          locale === "en" ? "text-secondary" : "text-neutral"
+        )}
+      >
+        {labels.en}
+      </span>
+    </button>
+  );
 }
 
 function AccountIcon() {
