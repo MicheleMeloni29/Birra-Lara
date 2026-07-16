@@ -120,7 +120,7 @@ export default function Home() {
           mapPosterAlt={messages.home.contacts.mapAlt}
           mapCardTitle={messages.home.contacts.mapCardTitle}
           mapCardDescription={messages.home.contacts.mapCardDescription}
-          mapVideoSrc="/Birre/Birrificio_maps.mp4"
+          mapVideoSrc="/Video_ContactSection.mp4"
           mapCtaHref="https://www.google.com/maps/place/Birrificio+Lara/@39.6822861,9.5743156,638m/data=!3m2!1e3!4b1!4m6!3m5!1s0x12de224fa3a2bcc7:0x8a721e8ddf12b8f8!8m2!3d39.682282!4d9.5768905!16s%2Fg%2F1hc0_5fs5?entry=ttu&g_ep=EgoyMDI2MDcxMi4wIKXMDSoASAFQAw%3D%3D"
           mapCtaLabel={messages.home.contacts.mapCtaLabel}
           instagramHref="https://www.instagram.com/birra_lara/"

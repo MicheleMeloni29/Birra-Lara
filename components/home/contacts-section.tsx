@@ -6,9 +6,17 @@ import { useEffect, useRef, useState } from "react";
 
 import Button from "@/components/ui/button";
 
-const VIDEO_END_PROGRESS = 0.94;
-const CONTENT_REVEAL_START = 0.975;
+// Durata del tratto video riprodotto a ogni singolo scroll o swipe.
+const SEGMENT_DURATION_SECONDS = 1;
+// Tolleranza per considerare raggiunto il punto di stop del segmento.
+const SEGMENT_END_TOLERANCE = 0.04;
+// Piccola finestra di blocco per evitare che una sola rotella generi più step.
+const GESTURE_COOLDOWN_MS = 260;
+// Distanza minima per considerare valido uno swipe verticale su touch.
+const TOUCH_SWIPE_THRESHOLD = 42;
 
+// Props della sezione contatti: tutto il contenuto è passato dal parent
+// per mantenere il componente riutilizzabile e compatibile con i messaggi i18n.
 type ContactsSectionProps = {
   ariaLabel: string;
   sectionLabel: string;
@@ -56,24 +64,42 @@ export default function ContactsSection({
   mapVideoSrc,
   className,
 }: ContactsSectionProps) {
+  // Ref al contenitore totale della sezione.
   const sectionRef = useRef<HTMLElement | null>(null);
+  // Ref al video di sfondo della mappa.
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  // Durata reale del file video una volta caricati i metadati.
   const durationRef = useRef(0);
-  const targetTimeRef = useRef(0);
-  const rafRef = useRef(0);
+  // Tempo finale del segmento attualmente in riproduzione.
+  const segmentEndTimeRef = useRef(0);
+  // Flag interno per sapere se il video sta riproducendo un segmento.
+  const isSegmentPlayingRef = useRef(false);
+  // requestAnimationFrame usato per fermare il video esattamente al checkpoint.
+  const playbackRafRef = useRef(0);
+  // Timestamp dell'ultimo gesto accettato.
+  const lastGestureAtRef = useRef(0);
+  // Coordinate touch usate per interpretare gli swipe su mobile.
+  const touchStartYRef = useRef<number | null>(null);
+  const touchLastYRef = useRef<number | null>(null);
+  // Flag per gestire il fade tra poster statico e video reale.
   const [isVideoReady, setIsVideoReady] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  // Stato React del contenuto finale visibile.
+  const [isContentVisible, setIsContentVisible] = useState(false);
+  // Ref gemello dello stato, utile dentro gli event listener senza ricrearli.
+  const isContentVisibleRef = useRef(false);
+  // Link calcolati una volta sola a partire dai dati passati via props.
   const emailHref = `mailto:${emailValue}`;
   const phoneHref = `tel:${phoneValue.replace(/\s+/g, "")}`;
-  const videoProgress = clamp(scrollProgress / VIDEO_END_PROGRESS, 0, 1);
-  const contentReveal = easeOutCubic(
-    clamp(
-      (scrollProgress - CONTENT_REVEAL_START) / (1 - CONTENT_REVEAL_START),
-      0,
-      1
-    )
-  );
-  const veilOpacity = 0.34 + videoProgress * 0.18;
+  // Per il reveal ci basta uno stato binario, poi la morbidezza la gestisce la transition CSS.
+  const contentReveal = isContentVisible ? 1 : 0;
+  // Velo scuro stabile sopra il video per mantenere leggibile il testo finale.
+  const veilOpacity = 0.34 + contentReveal * 0.1;
+
+  // Setter centralizzato: aggiorna sia lo stato React sia il ref usato dai listener.
+  const updateContentVisibility = (visible: boolean) => {
+    isContentVisibleRef.current = visible;
+    setIsContentVisible(visible);
+  };
 
   useEffect(() => {
     const video = videoRef.current;
@@ -82,17 +108,22 @@ export default function ContactsSection({
       return;
     }
 
+    // Quando il browser conosce la durata del video, inizializziamo lo stato
+    // del player e riportiamo il file al primo frame.
     const handleLoadedMetadata = () => {
       durationRef.current = Number.isFinite(video.duration) ? video.duration : 0;
       video.pause();
       setIsVideoReady(durationRef.current > 0);
-      targetTimeRef.current = 0;
+      updateContentVisibility(false);
+      isSegmentPlayingRef.current = false;
+      segmentEndTimeRef.current = 0;
 
       if (durationRef.current > 0) {
         video.currentTime = 0;
       }
     };
 
+    // Se i metadati sono già disponibili, evitiamo di aspettare l'evento.
     if (video.readyState >= 1) {
       handleLoadedMetadata();
     }
@@ -105,74 +136,309 @@ export default function ContactsSection({
   }, [mapVideoSrc]);
 
   useEffect(() => {
-    const syncScroll = () => {
+    // Verifica se la sezione è nella sua fase sticky, quindi può catturare i gesti.
+    const isSectionPinned = () => {
       const section = sectionRef.current;
 
       if (!section) {
-        return;
+        return false;
       }
 
       const rect = section.getBoundingClientRect();
-      const scrollRange = Math.max(section.offsetHeight - window.innerHeight, 1);
-      const nextProgress = clamp(-rect.top / scrollRange, 0, 1);
+      const topOffset = window.innerWidth >= 768 ? 88 : 64;
+      return rect.top <= topOffset + 1 && rect.bottom > window.innerHeight * 0.35;
+    };
 
-      setScrollProgress((currentProgress) =>
-        Math.abs(currentProgress - nextProgress) < 0.001
-          ? currentProgress
-          : nextProgress
+    // Ritorna true quando il video è arrivato praticamente alla fine.
+    const isVideoAtEnd = () => {
+      const video = videoRef.current;
+
+      if (!video || durationRef.current <= 0) {
+        return false;
+      }
+
+      return (
+        video.currentTime >=
+        Math.max(durationRef.current - SEGMENT_END_TOLERANCE, 0)
       );
+    };
 
-      if (durationRef.current <= 0) {
+    // Ritorna true quando il video è tornato all'inizio.
+    const isVideoAtStart = () => {
+      const video = videoRef.current;
+
+      if (!video) {
+        return true;
+      }
+
+      return video.currentTime <= SEGMENT_END_TOLERANCE;
+    };
+
+    // Controlla frame dopo frame se il segmento attuale è finito,
+    // così il video può fermarsi con precisione sul checkpoint.
+    const monitorSegmentPlayback = () => {
+      const video = videoRef.current;
+
+      if (!video || !isSegmentPlayingRef.current) {
+        playbackRafRef.current = 0;
         return;
       }
 
-      targetTimeRef.current =
-        Math.max(durationRef.current - 0.01, 0) *
-        clamp(nextProgress / VIDEO_END_PROGRESS, 0, 1);
-    };
-
-    const tick = () => {
-      const video = videoRef.current;
-
-      if (video && durationRef.current > 0) {
-        const delta = targetTimeRef.current - video.currentTime;
-
-        if (Math.abs(delta) > 0.001) {
-          video.currentTime += delta * 0.14;
-        } else if (video.currentTime !== targetTimeRef.current) {
-          video.currentTime = targetTimeRef.current;
-        }
+      if (
+        video.currentTime >= segmentEndTimeRef.current - SEGMENT_END_TOLERANCE ||
+        video.ended
+      ) {
+        video.pause();
+        video.currentTime = segmentEndTimeRef.current;
+        isSegmentPlayingRef.current = false;
+        playbackRafRef.current = 0;
+        return;
       }
 
-      rafRef.current = window.requestAnimationFrame(tick);
+      playbackRafRef.current = window.requestAnimationFrame(monitorSegmentPlayback);
     };
 
-    syncScroll();
-    rafRef.current = window.requestAnimationFrame(tick);
-    window.addEventListener("scroll", syncScroll, { passive: true });
-    window.addEventListener("resize", syncScroll);
+    // Riproduce il segmento successivo di un secondo.
+    const playNextSegment = async () => {
+      const video = videoRef.current;
+
+      if (!video || durationRef.current <= 0 || isSegmentPlayingRef.current) {
+        return true;
+      }
+
+      const videoEndTime = Math.max(durationRef.current - 0.01, 0);
+
+      if (video.currentTime >= videoEndTime - SEGMENT_END_TOLERANCE) {
+        return false;
+      }
+
+      segmentEndTimeRef.current = Math.min(
+        video.currentTime + SEGMENT_DURATION_SECONDS,
+        videoEndTime
+      );
+      isSegmentPlayingRef.current = true;
+
+      try {
+        await video.play();
+      } catch {
+        isSegmentPlayingRef.current = false;
+        return true;
+      }
+
+      if (playbackRafRef.current) {
+        window.cancelAnimationFrame(playbackRafRef.current);
+      }
+
+      playbackRafRef.current = window.requestAnimationFrame(monitorSegmentPlayback);
+      return true;
+    };
+
+    // Riavvolge di un segmento quando l'utente scrolla verso l'alto.
+    const rewindOneSegment = () => {
+      const video = videoRef.current;
+
+      if (!video || isSegmentPlayingRef.current) {
+        return true;
+      }
+
+      if (isContentVisibleRef.current) {
+        updateContentVisibility(false);
+        return true;
+      }
+
+      if (isVideoAtStart()) {
+        return false;
+      }
+
+      video.pause();
+      video.currentTime = Math.max(video.currentTime - SEGMENT_DURATION_SECONDS, 0);
+      return true;
+    };
+
+    // Finché il video non è finito e il contenuto non è comparso,
+    // il gesto deve restare catturato dalla sezione.
+    const shouldReleaseScroll = (direction: number) => {
+      if (direction > 0) {
+        return (
+          isVideoAtEnd() &&
+          isContentVisibleRef.current &&
+          !isSegmentPlayingRef.current
+        );
+      }
+
+      return (
+        isVideoAtStart() &&
+        !isContentVisibleRef.current &&
+        !isSegmentPlayingRef.current
+      );
+    };
+
+    // Gestione del gesto in avanti:
+    // 1. play del segmento
+    // 2. reveal del contenuto
+    // 3. rilascio verso il footer
+    const handleForwardGesture = async () => {
+      if (isSegmentPlayingRef.current) {
+        return true;
+      }
+
+      if (!isVideoAtEnd()) {
+        return playNextSegment();
+      }
+
+      if (!isContentVisibleRef.current) {
+        updateContentVisibility(true);
+        return true;
+      }
+
+      return false;
+    };
+
+    const handleWheel = (event: WheelEvent) => {
+      if (!isSectionPinned()) {
+        return;
+      }
+
+      const direction = event.deltaY > 0 ? 1 : -1;
+
+      if (direction === 0) {
+        return;
+      }
+
+      const now = performance.now();
+      const inCooldown = now - lastGestureAtRef.current < GESTURE_COOLDOWN_MS;
+
+      if (isSegmentPlayingRef.current || inCooldown || !shouldReleaseScroll(direction)) {
+        event.preventDefault();
+      }
+
+      if (inCooldown) {
+        return;
+      }
+
+      lastGestureAtRef.current = now;
+
+      if (direction > 0) {
+        void handleForwardGesture();
+        return;
+      }
+
+      rewindOneSegment();
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      if (!isSectionPinned()) {
+        touchStartYRef.current = null;
+        touchLastYRef.current = null;
+        return;
+      }
+
+      touchStartYRef.current = event.touches[0]?.clientY ?? null;
+      touchLastYRef.current = touchStartYRef.current;
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (!isSectionPinned() || touchStartYRef.current === null) {
+        return;
+      }
+
+      const currentY = event.touches[0]?.clientY;
+
+      if (typeof currentY !== "number") {
+        return;
+      }
+
+      touchLastYRef.current = currentY;
+
+      const deltaY = currentY - touchStartYRef.current;
+
+      if (Math.abs(deltaY) < TOUCH_SWIPE_THRESHOLD) {
+        if (isSegmentPlayingRef.current) {
+          event.preventDefault();
+        }
+        return;
+      }
+
+      const direction = deltaY < 0 ? 1 : -1;
+
+      if (isSegmentPlayingRef.current || !shouldReleaseScroll(direction)) {
+        event.preventDefault();
+      }
+    };
+
+    const handleTouchEnd = () => {
+      if (
+        !isSectionPinned() ||
+        touchStartYRef.current === null ||
+        touchLastYRef.current === null
+      ) {
+        touchStartYRef.current = null;
+        touchLastYRef.current = null;
+        return;
+      }
+
+      const deltaY = touchLastYRef.current - touchStartYRef.current;
+
+      touchStartYRef.current = null;
+      touchLastYRef.current = null;
+
+      if (Math.abs(deltaY) < TOUCH_SWIPE_THRESHOLD) {
+        return;
+      }
+
+      const now = performance.now();
+
+      if (now - lastGestureAtRef.current < GESTURE_COOLDOWN_MS) {
+        return;
+      }
+
+      lastGestureAtRef.current = now;
+
+      if (deltaY < 0) {
+        void handleForwardGesture();
+        return;
+      }
+
+      rewindOneSegment();
+    };
+
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("touchend", handleTouchEnd, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", syncScroll);
-      window.removeEventListener("resize", syncScroll);
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("touchend", handleTouchEnd);
 
-      if (rafRef.current) {
-        window.cancelAnimationFrame(rafRef.current);
+      if (playbackRafRef.current) {
+        window.cancelAnimationFrame(playbackRafRef.current);
       }
     };
   }, []);
 
   return (
+    // Sezione esterna: definisce l'anchor "contacts" e racchiude tutta
+    // l'esperienza scroll-driven della mappa.
     <section
       id="contacts"
       ref={sectionRef}
       aria-label={ariaLabel}
-      className={joinClasses("relative bg-background text-primary", className)}
+      className={joinClasses(
+        "relative border-b border-secondary bg-background text-primary",
+        className
+      )}
     >
-      <div className="relative h-[300svh] min-h-[136rem] md:h-[280svh]">
+      {/* Contenitore alto abbastanza da gestire ingresso, reveal e uscita verso il footer. */}
+      <div className="relative h-[220svh] min-h-[108rem] md:h-[200svh]">
+        {/* Area sticky: resta fissata a schermo mentre il resto della sezione
+            continua a scorrere "dietro", permettendo l'effetto cinematico. */}
         <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden bg-primary md:top-[5.5rem] md:h-[calc(100svh-5.5rem)]">
           <div className="absolute inset-0 overflow-hidden bg-primary">
             {mapVideoSrc ? (
+              // Video di sfondo vero e proprio: mostra lo zoom della mappa.
               <video
                 ref={videoRef}
                 aria-hidden="true"
@@ -194,6 +460,7 @@ export default function ContactsSection({
               </video>
             ) : null}
 
+            {/* Poster statico di fallback: visibile finché il video non è pronto. */}
             <div
               className={joinClasses(
                 "absolute inset-0 transition-opacity duration-500",
@@ -209,6 +476,7 @@ export default function ContactsSection({
               />
             </div>
 
+            {/* Strati grafici sopra il video per armonizzare la mappa con il tema. */}
             <div
               aria-hidden="true"
               className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(197,160,89,0.24),transparent_28%),radial-gradient(circle_at_84%_22%,rgba(13,34,38,0.34),transparent_34%),linear-gradient(180deg,rgba(13,8,4,0.24)_0%,rgba(13,8,4,0.52)_100%)] mix-blend-multiply"
@@ -228,6 +496,8 @@ export default function ContactsSection({
             />
           </div>
 
+          {/* Contenuto testuale appoggiato sopra il video, inizialmente nascosto
+              e visibile solo nella parte finale della sequenza. */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
             <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 md:px-8 lg:px-12 lg:pb-8">
               <div
@@ -256,6 +526,7 @@ export default function ContactsSection({
                     </div>
 
                     <div className="space-y-6">
+                      {/* Blocco indirizzo fisico del birrificio. */}
                       <ContactDetail
                         icon={<PinIcon />}
                         label={locationLabel}
@@ -268,6 +539,7 @@ export default function ContactsSection({
                         }
                       />
 
+                      {/* Blocco email cliccabile. */}
                       <ContactDetail
                         icon={<MailIcon />}
                         label={emailLabel}
@@ -281,6 +553,7 @@ export default function ContactsSection({
                         }
                       />
 
+                      {/* Blocco telefono cliccabile. */}
                       <ContactDetail
                         icon={<PhoneIcon />}
                         label={phoneLabel}
@@ -295,6 +568,7 @@ export default function ContactsSection({
                       />
                     </div>
 
+                    {/* Social del brand. */}
                     <div className="flex items-center gap-3 pt-1">
                       <SocialLink
                         href={instagramHref}
@@ -310,6 +584,8 @@ export default function ContactsSection({
                   </div>
 
                   <div className="flex h-full flex-col justify-end">
+                    {/* Card CTA per la mappa/visita: resta più leggera possibile
+                        per lasciare il video sempre dominante sullo sfondo. */}
                     <div className="border border-neutral/14 bg-background/28 p-5 shadow-[0_18px_35px_rgba(0,0,0,0.14)] backdrop-blur-[2px] sm:p-6">
                       <div className="space-y-3">
                         <h3 className="text-[1.55rem] font-semibold leading-tight tracking-[-0.04em] text-neutral [text-shadow:0_10px_28px_rgba(0,0,0,0.4)]">
@@ -340,6 +616,8 @@ export default function ContactsSection({
   );
 }
 
+// Riga riutilizzabile per ciascun dettaglio di contatto:
+// icona a sinistra, etichetta e contenuto a destra.
 function ContactDetail({
   icon,
   label,
@@ -368,6 +646,7 @@ function ContactDetail({
   );
 }
 
+// Bottone/link social riutilizzabile. Se non c'è href, resta un placeholder non cliccabile.
 function SocialLink({
   href,
   label,
@@ -402,6 +681,7 @@ function SocialLink({
   );
 }
 
+// Icona freccia usata nel bottone CTA della mappa.
 function ArrowRightIcon() {
   return (
     <svg
@@ -420,6 +700,7 @@ function ArrowRightIcon() {
   );
 }
 
+// Icona luogo.
 function PinIcon() {
   return (
     <svg
@@ -438,6 +719,7 @@ function PinIcon() {
   );
 }
 
+// Icona email.
 function MailIcon() {
   return (
     <svg
@@ -456,6 +738,7 @@ function MailIcon() {
   );
 }
 
+// Icona telefono.
 function PhoneIcon() {
   return (
     <svg
@@ -473,6 +756,7 @@ function PhoneIcon() {
   );
 }
 
+// Icona Instagram.
 function InstagramIcon() {
   return (
     <svg
@@ -492,6 +776,7 @@ function InstagramIcon() {
   );
 }
 
+// Icona Facebook.
 function FacebookIcon() {
   return (
     <svg
@@ -505,14 +790,7 @@ function FacebookIcon() {
   );
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function easeOutCubic(value: number) {
-  return 1 - (1 - value) ** 3;
-}
-
+// Utility minimale per comporre classi Tailwind condizionali.
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
