@@ -131,7 +131,8 @@ export default function ProductsCarousel({
           className="mt-10 flex gap-5 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory md:gap-6"
           style={{
             scrollPaddingInline: "1rem",
-            touchAction: "pan-x",
+            WebkitOverflowScrolling: "touch",
+            overscrollBehaviorX: "contain",
           }}
         >
           {loopedItems.map((item) => (

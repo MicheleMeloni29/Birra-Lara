@@ -64,6 +64,7 @@ export default function ContactsSection({
   mapVideoSrc,
   className,
 }: ContactsSectionProps) {
+  const [isMobileLayout, setIsMobileLayout] = useState(false);
   // Ref al contenitore totale della sezione.
   const sectionRef = useRef<HTMLElement | null>(null);
   // Ref al video di sfondo della mappa.
@@ -102,6 +103,29 @@ export default function ContactsSection({
   };
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const updateLayout = () => {
+      setIsMobileLayout(mediaQuery.matches);
+    };
+
+    updateLayout();
+
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", updateLayout);
+
+      return () => {
+        mediaQuery.removeEventListener("change", updateLayout);
+      };
+    }
+
+    mediaQuery.addListener(updateLayout);
+
+    return () => {
+      mediaQuery.removeListener(updateLayout);
+    };
+  }, []);
+
+  useEffect(() => {
     const video = videoRef.current;
 
     if (!video) {
@@ -136,6 +160,10 @@ export default function ContactsSection({
   }, [mapVideoSrc]);
 
   useEffect(() => {
+    if (isMobileLayout) {
+      return;
+    }
+
     // Verifica se la sezione è nella sua fase sticky, quindi può catturare i gesti.
     const isSectionPinned = () => {
       const section = sectionRef.current;
@@ -413,7 +441,120 @@ export default function ContactsSection({
         window.cancelAnimationFrame(playbackRafRef.current);
       }
     };
-  }, []);
+  }, [isMobileLayout]);
+
+  if (isMobileLayout) {
+    return (
+      <section
+        id="contacts"
+        aria-label={ariaLabel}
+        className={joinClasses(
+          "relative border-b border-secondary bg-background py-16 text-primary",
+          className
+        )}
+      >
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:px-8 lg:px-12">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="h-px w-10 bg-secondary/80" />
+              <span className="font-label text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-primary/68">
+                {sectionLabel}
+              </span>
+            </div>
+
+            <h2 className="max-w-[10ch] text-[2.35rem] font-semibold leading-[0.94] tracking-[-0.05em] text-primary sm:text-[2.8rem]">
+              {title}
+            </h2>
+          </div>
+
+          <div className="overflow-hidden border border-primary/10 bg-primary/94 p-3 shadow-[0_24px_60px_rgba(45,27,13,0.12)]">
+            <div className="relative aspect-[4/5] min-h-[22rem] w-full">
+              <Image
+                src={mapPosterSrc}
+                alt={mapPosterAlt}
+                fill
+                sizes="100vw"
+                className="object-contain p-2"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <ContactDetail
+              icon={<PinIcon />}
+              label={locationLabel}
+              content={
+                <address className="space-y-1 not-italic text-[0.98rem] leading-7 text-primary/80">
+                  {addressLines.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </address>
+              }
+            />
+
+            <ContactDetail
+              icon={<MailIcon />}
+              label={emailLabel}
+              content={
+                <Link
+                  href={emailHref}
+                  className="text-[0.98rem] leading-7 text-primary/80 transition-colors duration-200 hover:text-secondary"
+                >
+                  {emailValue}
+                </Link>
+              }
+            />
+
+            <ContactDetail
+              icon={<PhoneIcon />}
+              label={phoneLabel}
+              content={
+                <Link
+                  href={phoneHref}
+                  className="text-[0.98rem] leading-7 text-primary/80 transition-colors duration-200 hover:text-secondary"
+                >
+                  {phoneValue}
+                </Link>
+              }
+            />
+          </div>
+
+          <div className="flex items-center gap-3 pt-1">
+            <SocialLink
+              href={instagramHref}
+              label={instagramLabel}
+              icon={<InstagramIcon />}
+            />
+            <SocialLink
+              href={facebookHref}
+              label={facebookLabel}
+              icon={<FacebookIcon />}
+            />
+          </div>
+
+          <div className="border border-primary/12 bg-secondary/10 p-5 shadow-[0_18px_35px_rgba(45,27,13,0.08)] sm:p-6">
+            <div className="space-y-3">
+              <h3 className="text-[1.55rem] font-semibold leading-tight tracking-[-0.04em] text-primary">
+                {mapCardTitle}
+              </h3>
+
+              <p className="max-w-[28ch] text-[0.96rem] leading-7 text-primary/76">
+                {mapCardDescription}
+              </p>
+
+              <Button
+                href={mapCtaHref}
+                className="rounded-none border-0 px-0 py-0 text-[0.68rem] uppercase tracking-[0.18em] text-primary hover:translate-y-0 hover:border-transparent hover:bg-transparent hover:text-secondary focus-visible:outline-offset-2"
+                trailingIcon={<ArrowRightIcon />}
+              >
+                {mapCtaLabel}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     // Sezione esterna: definisce l'anchor "contacts" e racchiude tutta
