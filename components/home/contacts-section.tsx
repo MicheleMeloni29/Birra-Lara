@@ -301,10 +301,6 @@ export default function ContactsSection({
 
       const direction = event.deltaY > 0 ? 1 : -1;
 
-      if (direction === 0) {
-        return;
-      }
-
       const now = performance.now();
       const inCooldown = now - lastGestureAtRef.current < GESTURE_COOLDOWN_MS;
 
