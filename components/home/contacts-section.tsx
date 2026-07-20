@@ -77,6 +77,12 @@ export default function ContactsSection({
   const isSegmentPlayingRef = useRef(false);
   // requestAnimationFrame usato per fermare il video esattamente al checkpoint.
   const playbackRafRef = useRef(0);
+  // Stato interno mobile:
+  // 0 = si vede solo lo sfondo
+  // 1 = primo scroll giÃ  consumato, contenuto ancora nascosto
+  // 2 = contenuto mostrato, ma sezione ancora bloccata
+  // 3 = contenuto mostrato, scroll successivo libero verso il footer
+  const mobilePhaseRef = useRef<0 | 1 | 2 | 3>(0);
   // Timestamp dell'ultimo gesto accettato.
   const lastGestureAtRef = useRef(0);
   // Coordinate touch usate per interpretare gli swipe su mobile.
@@ -141,9 +147,12 @@ export default function ContactsSection({
       updateContentVisibility(false);
       isSegmentPlayingRef.current = false;
       segmentEndTimeRef.current = 0;
+      mobilePhaseRef.current = 0;
 
       if (durationRef.current > 0) {
-        video.currentTime = 0;
+        video.currentTime = isMobileLayout
+          ? Math.max(durationRef.current - 0.01, 0)
+          : 0;
       }
     };
 
@@ -157,7 +166,190 @@ export default function ContactsSection({
     return () => {
       video.removeEventListener("loadedmetadata", handleLoadedMetadata);
     };
-  }, [mapVideoSrc]);
+  }, [isMobileLayout, mapVideoSrc]);
+
+  useEffect(() => {
+    if (!isMobileLayout) {
+      return;
+    }
+
+    // Su mobile la sezione resta sticky per tre step:
+    // primo scroll trattenuto con solo sfondo,
+    // secondo scroll con reveal del contenuto,
+    // terzo scroll ancora trattenuto sulla sezione,
+    // quarto scroll libero verso il footer.
+    const isSectionPinned = () => {
+      const section = sectionRef.current;
+
+      if (!section) {
+        return false;
+      }
+
+      const rect = section.getBoundingClientRect();
+      const topOffset = 64;
+      return rect.top <= topOffset + 1 && rect.bottom > window.innerHeight * 0.35;
+    };
+
+    const handleForwardGesture = () => {
+      if (mobilePhaseRef.current === 0) {
+        mobilePhaseRef.current = 1;
+        return true;
+      }
+
+      if (mobilePhaseRef.current === 1) {
+        mobilePhaseRef.current = 2;
+        updateContentVisibility(true);
+        return true;
+      }
+
+      if (mobilePhaseRef.current === 2) {
+        mobilePhaseRef.current = 3;
+        return true;
+      }
+
+      return false;
+    };
+
+    const handleBackwardGesture = () => {
+      if (mobilePhaseRef.current === 3) {
+        mobilePhaseRef.current = 2;
+        return true;
+      }
+
+      if (mobilePhaseRef.current === 2) {
+        mobilePhaseRef.current = 1;
+        updateContentVisibility(false);
+        return true;
+      }
+
+      if (mobilePhaseRef.current === 1) {
+        mobilePhaseRef.current = 0;
+        return true;
+      }
+
+      return false;
+    };
+
+    const shouldReleaseScroll = (direction: number) => {
+      if (direction > 0) {
+        return mobilePhaseRef.current >= 3;
+      }
+
+      return mobilePhaseRef.current === 0 && !isContentVisibleRef.current;
+    };
+
+    const handleWheel = (event: WheelEvent) => {
+      if (!isSectionPinned()) {
+        return;
+      }
+
+      const direction = event.deltaY > 0 ? 1 : -1;
+      const now = performance.now();
+      const inCooldown = now - lastGestureAtRef.current < GESTURE_COOLDOWN_MS;
+
+      if (inCooldown || !shouldReleaseScroll(direction)) {
+        event.preventDefault();
+      }
+
+      if (inCooldown) {
+        return;
+      }
+
+      lastGestureAtRef.current = now;
+
+      if (direction > 0) {
+        handleForwardGesture();
+        return;
+      }
+
+      handleBackwardGesture();
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      if (!isSectionPinned()) {
+        touchStartYRef.current = null;
+        touchLastYRef.current = null;
+        return;
+      }
+
+      touchStartYRef.current = event.touches[0]?.clientY ?? null;
+      touchLastYRef.current = touchStartYRef.current;
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      if (!isSectionPinned() || touchStartYRef.current === null) {
+        return;
+      }
+
+      const currentY = event.touches[0]?.clientY;
+
+      if (typeof currentY !== "number") {
+        return;
+      }
+
+      touchLastYRef.current = currentY;
+
+      const deltaY = currentY - touchStartYRef.current;
+
+      if (Math.abs(deltaY) < TOUCH_SWIPE_THRESHOLD) {
+        return;
+      }
+
+      const direction = deltaY < 0 ? 1 : -1;
+
+      if (!shouldReleaseScroll(direction)) {
+        event.preventDefault();
+      }
+    };
+
+    const handleTouchEnd = () => {
+      if (
+        !isSectionPinned() ||
+        touchStartYRef.current === null ||
+        touchLastYRef.current === null
+      ) {
+        touchStartYRef.current = null;
+        touchLastYRef.current = null;
+        return;
+      }
+
+      const deltaY = touchLastYRef.current - touchStartYRef.current;
+
+      touchStartYRef.current = null;
+      touchLastYRef.current = null;
+
+      if (Math.abs(deltaY) < TOUCH_SWIPE_THRESHOLD) {
+        return;
+      }
+
+      const now = performance.now();
+
+      if (now - lastGestureAtRef.current < GESTURE_COOLDOWN_MS) {
+        return;
+      }
+
+      lastGestureAtRef.current = now;
+
+      if (deltaY < 0) {
+        handleForwardGesture();
+        return;
+      }
+
+      handleBackwardGesture();
+    };
+
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("touchend", handleTouchEnd, { passive: true });
+
+    return () => {
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, [isMobileLayout]);
 
   useEffect(() => {
     if (isMobileLayout) {
@@ -447,108 +639,173 @@ export default function ContactsSection({
     return (
       <section
         id="contacts"
+        ref={sectionRef}
         aria-label={ariaLabel}
         className={joinClasses(
-          "relative border-b border-secondary bg-background py-16 text-primary",
+          "relative border-b border-secondary bg-background text-primary",
           className
         )}
       >
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 md:px-8 lg:px-12">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="h-px w-10 bg-secondary/80" />
-              <span className="font-label text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-primary/68">
-                {sectionLabel}
-              </span>
-            </div>
+        <div className="relative h-[205svh] min-h-[74rem]">
+          <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden bg-primary">
+            <div className="absolute inset-0 overflow-hidden bg-primary">
+              {mapVideoSrc ? (
+                <video
+                  ref={videoRef}
+                  aria-hidden="true"
+                  muted
+                  playsInline
+                  preload="auto"
+                  poster={mapPosterSrc}
+                  className={joinClasses(
+                    "h-full w-full object-cover transition-opacity duration-500",
+                    isVideoReady ? "opacity-100" : "opacity-0"
+                  )}
+                  style={{
+                    filter:
+                      "grayscale(1) sepia(0.36) saturate(0.5) contrast(1.08) brightness(0.72) hue-rotate(338deg)",
+                  }}
+                >
+                  <source src={mapVideoSrc} type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              ) : null}
 
-            <h2 className="max-w-[10ch] text-[2.35rem] font-semibold leading-[0.94] tracking-[-0.05em] text-primary sm:text-[2.8rem]">
-              {title}
-            </h2>
-          </div>
+              <div
+                className={joinClasses(
+                  "absolute inset-0 transition-opacity duration-500",
+                  isVideoReady && mapVideoSrc ? "opacity-0" : "opacity-100"
+                )}
+              >
+                <Image
+                  src={mapPosterSrc}
+                  alt={mapPosterAlt}
+                  fill
+                  sizes="100vw"
+                  className="object-cover"
+                />
+              </div>
 
-          <div className="overflow-hidden border border-primary/10 bg-primary/94 p-3 shadow-[0_24px_60px_rgba(45,27,13,0.12)]">
-            <div className="relative aspect-[4/5] min-h-[22rem] w-full">
-              <Image
-                src={mapPosterSrc}
-                alt={mapPosterAlt}
-                fill
-                sizes="100vw"
-                className="object-contain p-2"
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(197,160,89,0.24),transparent_28%),radial-gradient(circle_at_84%_22%,rgba(13,34,38,0.34),transparent_34%),linear-gradient(180deg,rgba(13,8,4,0.24)_0%,rgba(13,8,4,0.52)_100%)] mix-blend-multiply"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-primary transition-opacity duration-300"
+                style={{ opacity: veilOpacity }}
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/20 to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-primary/85 to-transparent"
               />
             </div>
-          </div>
 
-          <div className="space-y-6">
-            <ContactDetail
-              icon={<PinIcon />}
-              label={locationLabel}
-              content={
-                <address className="space-y-1 not-italic text-[0.98rem] leading-7 text-primary/80">
-                  {addressLines.map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                </address>
-              }
-            />
-
-            <ContactDetail
-              icon={<MailIcon />}
-              label={emailLabel}
-              content={
-                <Link
-                  href={emailHref}
-                  className="text-[0.98rem] leading-7 text-primary/80 transition-colors duration-200 hover:text-secondary"
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
+              <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6">
+                <div
+                  className="pointer-events-auto transition-[opacity,transform] duration-500"
+                  style={{
+                    opacity: contentReveal,
+                    transform: `translateY(${(1 - contentReveal) * 40}px) scale(${0.97 + contentReveal * 0.03})`,
+                  }}
                 >
-                  {emailValue}
-                </Link>
-              }
-            />
+                  <div className="flex flex-col gap-8">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="h-px w-10 bg-secondary/80"
+                        />
+                        <span className="font-label text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-neutral/76">
+                          {sectionLabel}
+                        </span>
+                      </div>
 
-            <ContactDetail
-              icon={<PhoneIcon />}
-              label={phoneLabel}
-              content={
-                <Link
-                  href={phoneHref}
-                  className="text-[0.98rem] leading-7 text-primary/80 transition-colors duration-200 hover:text-secondary"
-                >
-                  {phoneValue}
-                </Link>
-              }
-            />
-          </div>
+                      <h2 className="max-w-[10ch] text-[2.35rem] font-semibold leading-[0.94] tracking-[-0.05em] text-neutral [text-shadow:0_12px_30px_rgba(0,0,0,0.42)] sm:text-[2.8rem]">
+                        {title}
+                      </h2>
+                    </div>
 
-          <div className="flex items-center gap-3 pt-1">
-            <SocialLink
-              href={instagramHref}
-              label={instagramLabel}
-              icon={<InstagramIcon />}
-            />
-            <SocialLink
-              href={facebookHref}
-              label={facebookLabel}
-              icon={<FacebookIcon />}
-            />
-          </div>
+                    <div className="space-y-6">
+                      <ContactDetail
+                        icon={<PinIcon />}
+                        label={locationLabel}
+                        content={
+                          <address className="space-y-1 not-italic text-[0.98rem] leading-7 text-neutral/82 [text-shadow:0_8px_22px_rgba(0,0,0,0.36)]">
+                            {addressLines.map((line) => (
+                              <p key={line}>{line}</p>
+                            ))}
+                          </address>
+                        }
+                      />
 
-          <div className="border border-primary/12 bg-secondary/10 p-5 shadow-[0_18px_35px_rgba(45,27,13,0.08)] sm:p-6">
-            <div className="space-y-3">
-              <h3 className="text-[1.55rem] font-semibold leading-tight tracking-[-0.04em] text-primary">
-                {mapCardTitle}
-              </h3>
+                      <ContactDetail
+                        icon={<MailIcon />}
+                        label={emailLabel}
+                        content={
+                          <Link
+                            href={emailHref}
+                            className="text-[0.98rem] leading-7 text-neutral/82 [text-shadow:0_8px_22px_rgba(0,0,0,0.36)] transition-colors duration-200 hover:text-secondary"
+                          >
+                            {emailValue}
+                          </Link>
+                        }
+                      />
 
-              <p className="max-w-[28ch] text-[0.96rem] leading-7 text-primary/76">
-                {mapCardDescription}
-              </p>
+                      <ContactDetail
+                        icon={<PhoneIcon />}
+                        label={phoneLabel}
+                        content={
+                          <Link
+                            href={phoneHref}
+                            className="text-[0.98rem] leading-7 text-neutral/82 [text-shadow:0_8px_22px_rgba(0,0,0,0.36)] transition-colors duration-200 hover:text-secondary"
+                          >
+                            {phoneValue}
+                          </Link>
+                        }
+                      />
+                    </div>
 
-              <Button
-                href={mapCtaHref}
-                className="rounded-none border-0 px-0 py-0 text-[0.68rem] uppercase tracking-[0.18em] text-primary hover:translate-y-0 hover:border-transparent hover:bg-transparent hover:text-secondary focus-visible:outline-offset-2"
-                trailingIcon={<ArrowRightIcon />}
-              >
-                {mapCtaLabel}
-              </Button>
+                    <div className="flex items-center gap-3 pt-1">
+                      <SocialLink
+                        href={instagramHref}
+                        label={instagramLabel}
+                        icon={<InstagramIcon />}
+                      />
+                      <SocialLink
+                        href={facebookHref}
+                        label={facebookLabel}
+                        icon={<FacebookIcon />}
+                      />
+                    </div>
+
+                    <div className="border border-neutral/14 bg-background/18 p-5 shadow-[0_18px_35px_rgba(0,0,0,0.14)] backdrop-blur-[2px] sm:p-6">
+                      <div className="space-y-3">
+                        <h3 className="text-[1.55rem] font-semibold leading-tight tracking-[-0.04em] text-neutral [text-shadow:0_10px_28px_rgba(0,0,0,0.4)]">
+                          {mapCardTitle}
+                        </h3>
+
+                        <p className="max-w-[28ch] text-[0.96rem] leading-7 text-neutral/80 [text-shadow:0_8px_22px_rgba(0,0,0,0.34)]">
+                          {mapCardDescription}
+                        </p>
+
+                        <Button
+                          href={mapCtaHref}
+                          className="rounded-none border-0 px-0 py-0 text-[0.68rem] uppercase tracking-[0.18em] text-secondary hover:translate-y-0 hover:border-transparent hover:bg-transparent hover:text-primary focus-visible:outline-offset-2"
+                          trailingIcon={<ArrowRightIcon />}
+                        >
+                          {mapCtaLabel}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
