@@ -30,8 +30,12 @@
       "termsOfService": "Terms of Service",
       "cookiePolicy": "Cookie Policy"
     },
-    "legalNotice": "\u00A9 2024 Birra Lara. L'autentica birra artigianale sarda. P.IVA 0123456789.",
-    "responsibility": "Bevi responsabilmente.",
+    "legalChunks": [
+      "\u00A9 2026 Birra Lara.",
+      "L'autentica birra artigianale sarda.",
+      "P.IVA 0123456789.",
+      "Bevi responsabilmente."
+    ],
     "aria": {
       "legalNavigation": "Navigazione footer"
     }

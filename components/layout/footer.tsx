@@ -39,10 +39,13 @@ export default function Footer() {
           ))}
         </nav>
 
-        <p className="mt-8 max-w-[35rem] text-balance text-[0.98rem] leading-7 font-medium text-neutral/66 sm:mt-10 sm:text-[1.02rem] sm:leading-8">
-          <span>{footerMessages.legalNotice}</span>{" "}
-          <span>{footerMessages.responsibility}</span>
-        </p>
+        <div className="mt-8 flex max-w-[42rem] flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-[0.92rem] leading-6 font-medium text-neutral/66 sm:mt-10 sm:text-[1.02rem] sm:leading-8">
+          {footerMessages.legalChunks.map((chunk) => (
+            <span key={chunk} className="whitespace-nowrap">
+              {chunk}
+            </span>
+          ))}
+        </div>
       </div>
     </footer>
   );

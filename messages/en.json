@@ -30,8 +30,12 @@
       "termsOfService": "Terms of Service",
       "cookiePolicy": "Cookie Policy"
     },
-    "legalNotice": "\u00A9 2024 Birra Lara. Authentic Sardinian craft beer. VAT 0123456789.",
-    "responsibility": "Please drink responsibly.",
+    "legalChunks": [
+      "\u00A9 2026 Birra Lara.",
+      "Authentic Sardinian craft beer.",
+      "VAT 0123456789.",
+      "Please drink responsibly."
+    ],
     "aria": {
       "legalNavigation": "Footer navigation"
     }

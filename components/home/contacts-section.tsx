@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import Button from "@/components/ui/button";
 
 // Durata del tratto video riprodotto a ogni singolo scroll o swipe.
-const SEGMENT_DURATION_SECONDS = 1;
+const SEGMENT_DURATION_SECONDS = 2;
+// Velocita' di playback usata mentre il video avanza durante uno step.
+const SEGMENT_PLAYBACK_RATE = 2;
 // Tolleranza per considerare raggiunto il punto di stop del segmento.
 const SEGMENT_END_TOLERANCE = 0.04;
 // Piccola finestra di blocco per evitare che una sola rotella generi più step.
@@ -83,6 +85,9 @@ export default function ContactsSection({
   // 2 = contenuto mostrato, ma sezione ancora bloccata
   // 3 = contenuto mostrato, scroll successivo libero verso il footer
   const mobilePhaseRef = useRef<0 | 1 | 2 | 3>(0);
+  // Dopo la sequenza finale, la sezione resta bloccata sull'ultimo frame
+  // fino a un refresh completo della pagina.
+  const hasLockedFinalStateRef = useRef(false);
   // Timestamp dell'ultimo gesto accettato.
   const lastGestureAtRef = useRef(0);
   // Coordinate touch usate per interpretare gli swipe su mobile.
@@ -107,6 +112,27 @@ export default function ContactsSection({
     isContentVisibleRef.current = visible;
     setIsContentVisible(visible);
   };
+
+  const lockFinalState = useEffectEvent(() => {
+    const video = videoRef.current;
+
+    hasLockedFinalStateRef.current = true;
+    isSegmentPlayingRef.current = false;
+    segmentEndTimeRef.current = 0;
+    updateContentVisibility(true);
+
+    if (isMobileLayout) {
+      mobilePhaseRef.current = 3;
+    }
+
+    if (!video || durationRef.current <= 0) {
+      return;
+    }
+
+    video.pause();
+    video.playbackRate = 1;
+    video.currentTime = Math.max(durationRef.current - 0.01, 0);
+  });
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -143,7 +169,9 @@ export default function ContactsSection({
     const handleLoadedMetadata = () => {
       durationRef.current = Number.isFinite(video.duration) ? video.duration : 0;
       video.pause();
+      video.playbackRate = 1;
       setIsVideoReady(durationRef.current > 0);
+      hasLockedFinalStateRef.current = false;
       updateContentVisibility(false);
       isSegmentPlayingRef.current = false;
       segmentEndTimeRef.current = 0;
@@ -191,6 +219,10 @@ export default function ContactsSection({
     };
 
     const handleForwardGesture = () => {
+      if (hasLockedFinalStateRef.current) {
+        return false;
+      }
+
       if (mobilePhaseRef.current === 0) {
         mobilePhaseRef.current = 1;
         return true;
@@ -211,6 +243,10 @@ export default function ContactsSection({
     };
 
     const handleBackwardGesture = () => {
+      if (hasLockedFinalStateRef.current) {
+        return false;
+      }
+
       if (mobilePhaseRef.current === 3) {
         mobilePhaseRef.current = 2;
         return true;
@@ -231,6 +267,10 @@ export default function ContactsSection({
     };
 
     const shouldReleaseScroll = (direction: number) => {
+      if (hasLockedFinalStateRef.current) {
+        return true;
+      }
+
       if (direction > 0) {
         return mobilePhaseRef.current >= 3;
       }
@@ -240,6 +280,10 @@ export default function ContactsSection({
 
     const handleWheel = (event: WheelEvent) => {
       if (!isSectionPinned()) {
+        return;
+      }
+
+      if (hasLockedFinalStateRef.current) {
         return;
       }
 
@@ -258,7 +302,9 @@ export default function ContactsSection({
       lastGestureAtRef.current = now;
 
       if (direction > 0) {
-        handleForwardGesture();
+        if (!handleForwardGesture()) {
+          lockFinalState();
+        }
         return;
       }
 
@@ -278,6 +324,10 @@ export default function ContactsSection({
 
     const handleTouchMove = (event: TouchEvent) => {
       if (!isSectionPinned() || touchStartYRef.current === null) {
+        return;
+      }
+
+      if (hasLockedFinalStateRef.current) {
         return;
       }
 
@@ -313,6 +363,12 @@ export default function ContactsSection({
         return;
       }
 
+      if (hasLockedFinalStateRef.current) {
+        touchStartYRef.current = null;
+        touchLastYRef.current = null;
+        return;
+      }
+
       const deltaY = touchLastYRef.current - touchStartYRef.current;
 
       touchStartYRef.current = null;
@@ -331,7 +387,9 @@ export default function ContactsSection({
       lastGestureAtRef.current = now;
 
       if (deltaY < 0) {
-        handleForwardGesture();
+        if (!handleForwardGesture()) {
+          lockFinalState();
+        }
         return;
       }
 
@@ -410,15 +468,21 @@ export default function ContactsSection({
       ) {
         video.pause();
         video.currentTime = segmentEndTimeRef.current;
+        video.playbackRate = 1;
         isSegmentPlayingRef.current = false;
         playbackRafRef.current = 0;
+
+        if (isVideoAtEnd() && !isContentVisibleRef.current) {
+          updateContentVisibility(true);
+        }
+
         return;
       }
 
       playbackRafRef.current = window.requestAnimationFrame(monitorSegmentPlayback);
     };
 
-    // Riproduce il segmento successivo di un secondo.
+    // Riproduce il segmento successivo accelerando il playback.
     const playNextSegment = async () => {
       const video = videoRef.current;
 
@@ -437,11 +501,13 @@ export default function ContactsSection({
         videoEndTime
       );
       isSegmentPlayingRef.current = true;
+      video.playbackRate = SEGMENT_PLAYBACK_RATE;
 
       try {
         await video.play();
       } catch {
         isSegmentPlayingRef.current = false;
+        video.playbackRate = 1;
         return true;
       }
 
@@ -457,7 +523,7 @@ export default function ContactsSection({
     const rewindOneSegment = () => {
       const video = videoRef.current;
 
-      if (!video || isSegmentPlayingRef.current) {
+      if (!video || isSegmentPlayingRef.current || hasLockedFinalStateRef.current) {
         return true;
       }
 
@@ -471,6 +537,7 @@ export default function ContactsSection({
       }
 
       video.pause();
+      video.playbackRate = 1;
       video.currentTime = Math.max(video.currentTime - SEGMENT_DURATION_SECONDS, 0);
       return true;
     };
@@ -478,6 +545,10 @@ export default function ContactsSection({
     // Finché il video non è finito e il contenuto non è comparso,
     // il gesto deve restare catturato dalla sezione.
     const shouldReleaseScroll = (direction: number) => {
+      if (hasLockedFinalStateRef.current) {
+        return true;
+      }
+
       if (direction > 0) {
         return (
           isVideoAtEnd() &&
@@ -495,9 +566,13 @@ export default function ContactsSection({
 
     // Gestione del gesto in avanti:
     // 1. play del segmento
-    // 2. reveal del contenuto
-    // 3. rilascio verso il footer
+    // 2. se l'ultimo step chiude lo zoom, il contenuto compare subito
+    // 3. scroll successivo libero verso il footer
     const handleForwardGesture = async () => {
+      if (hasLockedFinalStateRef.current) {
+        return false;
+      }
+
       if (isSegmentPlayingRef.current) {
         return true;
       }
@@ -519,6 +594,10 @@ export default function ContactsSection({
         return;
       }
 
+      if (hasLockedFinalStateRef.current) {
+        return;
+      }
+
       const direction = event.deltaY > 0 ? 1 : -1;
 
       const now = performance.now();
@@ -535,7 +614,11 @@ export default function ContactsSection({
       lastGestureAtRef.current = now;
 
       if (direction > 0) {
-        void handleForwardGesture();
+        void handleForwardGesture().then((handled) => {
+          if (!handled) {
+            lockFinalState();
+          }
+        });
         return;
       }
 
@@ -555,6 +638,10 @@ export default function ContactsSection({
 
     const handleTouchMove = (event: TouchEvent) => {
       if (!isSectionPinned() || touchStartYRef.current === null) {
+        return;
+      }
+
+      if (hasLockedFinalStateRef.current) {
         return;
       }
 
@@ -593,6 +680,12 @@ export default function ContactsSection({
         return;
       }
 
+      if (hasLockedFinalStateRef.current) {
+        touchStartYRef.current = null;
+        touchLastYRef.current = null;
+        return;
+      }
+
       const deltaY = touchLastYRef.current - touchStartYRef.current;
 
       touchStartYRef.current = null;
@@ -611,7 +704,11 @@ export default function ContactsSection({
       lastGestureAtRef.current = now;
 
       if (deltaY < 0) {
-        void handleForwardGesture();
+        void handleForwardGesture().then((handled) => {
+          if (!handled) {
+            lockFinalState();
+          }
+        });
         return;
       }
 
